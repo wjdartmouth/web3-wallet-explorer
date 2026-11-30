@@ -31,3 +31,7 @@ No GitHub Actions are included.
 - Wallet interactions and production builds require additional browser smoke testing.
 
 See `docs/architecture.md` for design.
+
+## Custom RPC configuration
+
+Copy `.env.example` to `.env.local` and optionally set `NEXT_PUBLIC_BASE_SEPOLIA_RPC_URL` and `NEXT_PUBLIC_ETHEREUM_RPC_URL`. Empty values use the chain defaults. HTTPS is required except for local loopback HTTP development. Invalid URLs fail configuration without printing the URL. These variables are browser-visible and embedded at build time: use only public or origin-restricted endpoints, never secret keys. Restart the dev server or rebuild after changes. A local HTTP endpoint must serve the configured chain and allow browser requests; HTTPS deployments may block mixed content. The RPC provider can observe queried wallet addresses and IP addresses.
