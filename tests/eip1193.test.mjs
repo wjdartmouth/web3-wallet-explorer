@@ -1,0 +1,12 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { isEip1193Provider, normalizeChainId, normalizeAccounts, inspectWalletProvider } from '../src/lib/eip1193.mjs';
+const account = '0x1234567890123456789012345678901234567890';
+test('recognizes request-compatible wallet providers', () => { assert.equal(isEip1193Provider({request:async()=>{}}),true); assert.equal(isEip1193Provider({}),false); assert.equal(isEip1193Provider(null),false); });
+test('parses hexadecimal chain IDs', () => { assert.equal(normalizeChainId('0x1'),1); assert.equal(normalizeChainId('0x14a34'),84532); });
+test('rejects invalid chain IDs', () => { for (const v of ['1','0x','0x0','0xGG','0x20000000000000',null]) assert.throws(()=>normalizeChainId(v)); });
+test('accepts valid and empty account lists', () => { assert.deepEqual(normalizeAccounts([account]),[account]); assert.deepEqual(normalizeAccounts([]),[]); });
+test('rejects malformed account responses', () => { for(const v of [null,{},['bad'],[42]]) assert.throws(()=>normalizeAccounts(v)); });
+test('reads mock wallet without requesting account permissions', async () => { const calls=[]; const provider={request:async({method})=>{calls.push(method); return method==='eth_accounts'?[account]:'0x14a34';}}; assert.deepEqual(await inspectWalletProvider(provider),{accounts:[account],chainId:84532}); assert.deepEqual(calls,['eth_accounts','eth_chainId']); });
+test('propagates rejected wallet RPC requests', async () => { await assert.rejects(inspectWalletProvider({request:async()=>{throw Object.assign(new Error('User rejected'),{code:4001});}}),/User rejected/); });
+test('rejects unavailable wallet provider', async () => { await assert.rejects(inspectWalletProvider(undefined),/unavailable/); });
