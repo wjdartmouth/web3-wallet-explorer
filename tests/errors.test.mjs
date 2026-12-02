@@ -1,0 +1,13 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { walletErrorMessage } from '../src/lib/errors.mjs';
+test('maps EIP-1193 user rejection', () => assert.match(walletErrorMessage({code:4001}), /rejected/));
+test('maps authorization error', () => assert.match(walletErrorMessage({code:4100}), /authorization/));
+test('maps unsupported method', () => assert.match(walletErrorMessage({code:4200}), /not supported/));
+test('maps disconnected wallet', () => assert.match(walletErrorMessage({code:4900}), /disconnected/));
+test('maps wrong network', () => assert.match(walletErrorMessage({code:4901}), /requested network/));
+test('maps pending request', () => assert.match(walletErrorMessage({code:-32002}), /pending/));
+test('maps nested error code', () => assert.match(walletErrorMessage({cause:{code:4001}}), /rejected/));
+test('maps common rejection message without code', () => assert.match(walletErrorMessage({message:'User denied transaction signature'}), /rejected/));
+test('does not expose unknown error internals', () => assert.equal(walletErrorMessage({message:'secret RPC token abc'}), 'Wallet request failed. Please try again.'));
+test('supports custom fallback', () => assert.equal(walletErrorMessage(null,'Try again later'), 'Try again later'));
