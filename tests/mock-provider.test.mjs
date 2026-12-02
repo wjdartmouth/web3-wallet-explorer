@@ -1,0 +1,11 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createMockProvider } from '../src/lib/mock-provider.mjs';
+test('returns deterministic accounts and chain', async () => { const p=createMockProvider(); assert.equal(await p.request({method:'eth_chainId'}),'0x14a34'); assert.equal((await p.request({method:'eth_accounts'})).length,1); });
+test('tracks wallet requests', async () => { const p=createMockProvider(); await p.request({method:'eth_accounts'}); assert.deepEqual(p.calls,['eth_accounts']); });
+test('switches chains and emits event', async () => { const p=createMockProvider(); const changes=[]; p.on('chainChanged',id=>changes.push(id)); await p.request({method:'wallet_switchEthereumChain',params:[{chainId:'0x1'}]}); assert.equal(await p.request({method:'eth_chainId'}),'0x1'); assert.deepEqual(changes,['0x1']); });
+test('supports removing listeners', async () => { const p=createMockProvider(); let count=0; const fn=()=>count++; p.on('chainChanged',fn); p.removeListener('chainChanged',fn); await p.request({method:'wallet_switchEthereumChain',params:[{chainId:'0x1'}]}); assert.equal(count,0); });
+test('simulates rejected switch', async () => { const p=createMockProvider({rejectSwitch:true}); await assert.rejects(p.request({method:'wallet_switchEthereumChain',params:[{chainId:'0x1'}]}),e=>e.code===4001); });
+test('rejects malformed chain request', async () => { const p=createMockProvider(); await assert.rejects(p.request({method:'wallet_switchEthereumChain',params:[{chainId:'bad'}]}),e=>e.code===-32602); });
+test('returns fixed mock balance', async () => { const p=createMockProvider(); assert.equal(await p.request({method:'eth_getBalance'}),'0xde0b6b3a7640000'); });
+test('rejects unsupported method', async () => { const p=createMockProvider(); await assert.rejects(p.request({method:'personal_sign'}),e=>e.code===4200); });
