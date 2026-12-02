@@ -2,6 +2,7 @@
 import { useAccount, useBalance, useChainId, useConnect, useDisconnect, useSwitchChain } from "wagmi";
 import { baseSepolia, mainnet } from "wagmi/chains";
 import { explorerAddressUrl, shortenAddress } from "../lib/wallet.mjs";
+import { walletErrorMessage } from "../lib/errors.mjs";
 
 const supportedChains = [baseSepolia, mainnet] as const;
 
@@ -23,7 +24,7 @@ export default function Home() {
  <div role="group" aria-label="Select wallet network"><p>Switch wallet network:</p>{supportedChains.map(chain => <button key={chain.id} className={chainId === chain.id ? "secondary" : undefined} disabled={switching || chainId === chain.id} onClick={() => switchChain({ chainId: chain.id })}>{chain.name}</button>)}</div>
  {address && supported && <p><a href={explorerAddressUrl(chainId,address)} target="_blank" rel="noopener noreferrer">View address in block explorer ↗</a></p>}
  {!supported && <p role="alert">This network is unsupported. Select Base Sepolia or Ethereum Mainnet above. Balance requests are disabled until you switch.</p>}
- {switchError && <p role="alert">Network switch failed: {switchError.message}</p>}
+ {switchError && <p role="alert">{walletErrorMessage(switchError, "Network switch failed. Please try again.")}</p>}
  {balanceError && supported && <div role="alert"><p>RPC request failed. Check your connection and try again.</p><button onClick={() => void refetch()}>Retry</button></div>}</>}
- {connectError && <p role="alert">Wallet connection failed: {connectError.message}</p>}{status === "reconnecting" && <p>Reconnecting…</p>}</section><footer>Demo only · Never share seed phrases · No financial advice</footer></main>;
+ {connectError && <p role="alert">{walletErrorMessage(connectError, "Wallet connection failed. Please try again.")}</p>}{status === "reconnecting" && <p>Reconnecting…</p>}</section><footer>Demo only · Never share seed phrases · No financial advice</footer></main>;
 }
